@@ -4,6 +4,10 @@ import java.net.URI;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springdoc.core.annotations.ParameterObject;
 import victor.training.petclinic.mapper.OwnerMapper;
 import victor.training.petclinic.mapper.PetMapper;
 import victor.training.petclinic.mapper.VisitMapper;
@@ -16,6 +20,7 @@ import victor.training.petclinic.repository.PetTypeRepository;
 import victor.training.petclinic.repository.VisitRepository;
 import victor.training.petclinic.rest.dto.OwnerDto;
 import victor.training.petclinic.rest.dto.OwnerFieldsDto;
+import victor.training.petclinic.rest.dto.OwnerPageDto;
 import victor.training.petclinic.rest.dto.PetDto;
 import victor.training.petclinic.rest.dto.PetFieldsDto;
 import victor.training.petclinic.rest.dto.VisitFieldsDto;
@@ -68,6 +73,24 @@ public class OwnerRestController {
     public List<OwnerDto> listOwners(@RequestParam(name = "lastName", defaultValue = "") String lastName) {
         List<Owner> owners = ownerRepository.findByLastNameStartingWith(lastName);
         return ownerMapper.toOwnerDtoCollection(owners);
+    }
+
+    @Operation(operationId = "listOwnersPaged", summary = "List owners with pagination and sorting")
+    @ApiResponse(responseCode = "200", description = "OK",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = OwnerPageDto.class)))
+    @GetMapping(value = "/paged", produces = "application/json")
+    public OwnerPageDto listOwnersPaged(
+            @RequestParam(name = "lastName", defaultValue = "") String lastName,
+            @ParameterObject @PageableDefault(size = 5, sort = "lastName") Pageable pageable) {
+        Page<Owner> page = ownerRepository.findByLastNameStartingWith(lastName, pageable);
+        OwnerPageDto result = new OwnerPageDto();
+        result.setContent(ownerMapper.toOwnerDtoCollection(page.getContent()));
+        result.setTotalElements(page.getTotalElements());
+        result.setTotalPages(page.getTotalPages());
+        result.setNumber(page.getNumber());
+        result.setSize(page.getSize());
+        return result;
     }
 
     @Operation(operationId = "countOwners", summary = "Count owners")

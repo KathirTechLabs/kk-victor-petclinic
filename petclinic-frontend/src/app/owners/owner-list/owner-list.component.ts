@@ -1,72 +1,86 @@
-import {Component, OnInit} from '@angular/core';
+import {AfterViewInit, Component, OnInit, ViewChild} from '@angular/core';
 import {OwnerService} from '../owner.service';
 import {Owner} from '../owner';
+import {OwnerPage} from '../owner-page';
 import {Router} from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import {MatPaginator} from '@angular/material/paginator';
+import {MatSort, SortDirection} from '@angular/material/sort';
+import {Observable} from 'rxjs';
 
 @Component({
   selector: 'app-owner-list',
   templateUrl: './owner-list.component.html',
   styleUrls: ['./owner-list.component.css']
 })
-export class OwnerListComponent implements OnInit {
+export class OwnerListComponent implements OnInit, AfterViewInit {
   errorMessage: string;
-  lastName: string;
-  owners: Owner[];
-  listOfOwnersWithLastName: Owner[];
-  isOwnersDataReceived: boolean = false;
+  lastName = '';
+  owners: Owner[] = [];
+  totalElements = 0;
+  isOwnersDataReceived = false;
+
+  pageIndex = 0;
+  pageSize = 5;
+  sortActive = 'name';
+  sortDirection: SortDirection = 'asc';
+
+  readonly displayedColumns = ['name', 'address', 'city', 'telephone', 'pets'];
+  readonly pageSizeOptions = [5, 10, 20];
+
+  @ViewChild(MatPaginator) paginator: MatPaginator;
+  @ViewChild(MatSort) sort: MatSort;
 
   constructor(private router: Router, private ownerService: OwnerService) {
-
   }
 
-  ngOnInit() {
-    this.ownerService.getOwners().pipe(
-      finalize(() => {
-        this.isOwnersDataReceived = true;
-      })
-    ).subscribe(
-      owners => this.owners = owners,
-      error => this.errorMessage = error as any);
+  ngOnInit(): void {
+    this.loadPage().subscribe(page => this.applyPage(page));
   }
 
-  onSelect(owner: Owner) {
+  ngAfterViewInit(): void {
+    // Sorting resets to the first page; both trigger a reload.
+    this.sort.sortChange.subscribe(() => {
+      this.sortActive = this.sort.active;
+      this.sortDirection = this.sort.direction;
+      this.pageIndex = 0;
+      if (this.paginator) {
+        this.paginator.pageIndex = 0;
+      }
+      this.loadPage().subscribe(page => this.applyPage(page));
+    });
+
+    this.paginator.page.subscribe(() => {
+      this.pageIndex = this.paginator.pageIndex;
+      this.pageSize = this.paginator.pageSize;
+      this.loadPage().subscribe(page => this.applyPage(page));
+    });
+  }
+
+  private loadPage(): Observable<OwnerPage> {
+    const sortField = this.sortActive === 'name' ? 'lastName' : this.sortActive;
+    const sort = sortField ? `${sortField},${this.sortDirection || 'asc'}` : '';
+    return this.ownerService.getOwnersPage(this.lastName, this.pageIndex, this.pageSize, sort);
+  }
+
+  private applyPage(page: OwnerPage): void {
+    this.owners = page.content;
+    this.totalElements = page.totalElements;
+    this.isOwnersDataReceived = true;
+  }
+
+  search(): void {
+    this.pageIndex = 0;
+    if (this.paginator) {
+      this.paginator.pageIndex = 0;
+    }
+    this.loadPage().subscribe(page => this.applyPage(page));
+  }
+
+  onSelect(owner: Owner): void {
     this.router.navigate(['/owners', owner.id]);
   }
 
-  addOwner() {
+  addOwner(): void {
     this.router.navigate(['/owners/add']);
   }
-
-  searchByLastName(lastName: string)
-  {
-      console.log('inside search by last name starting with ' + (lastName));
-      if (lastName === '')
-      {
-        this.ownerService.getOwners()
-          .subscribe(
-            (owners) => {
-              this.owners = owners;
-            });
-      }
-      if (lastName !== '')
-      {
-        this.ownerService.searchOwners(lastName)
-          .subscribe(
-            (owners) => {
-
-              this.owners = owners;
-              console.log('this.owners ' + this.owners);
-
-            },
-            (error) =>
-            {
-              this.owners = null;
-            }
-          );
-
-      }
-  }
-
-
 }

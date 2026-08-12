@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { Owner } from './owner';
+import { OwnerPage } from './owner-page';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { catchError } from 'rxjs/operators';
 import { HandleError, HttpErrorHandler } from '../error.service';
 
@@ -58,5 +59,33 @@ export class OwnerService {
     return this.http
       .get<Owner[]>(url)
       .pipe(catchError(this.handlerError('searchOwners', [])));
+  }
+
+  getOwnersPage(
+    lastName: string,
+    pageIndex: number,
+    pageSize: number,
+    sort: string
+  ): Observable<OwnerPage> {
+    let params = new HttpParams()
+      .set('lastName', lastName ?? '')
+      .set('page', pageIndex)
+      .set('size', pageSize);
+    if (sort) {
+      params = params.set('sort', sort);
+    }
+    return this.http
+      .get<OwnerPage>(this.entityUrl + '/paged', { params })
+      .pipe(
+        catchError(
+          this.handlerError('getOwnersPage', {
+            content: [],
+            totalElements: 0,
+            totalPages: 0,
+            number: 0,
+            size: pageSize,
+          })
+        )
+      );
   }
 }

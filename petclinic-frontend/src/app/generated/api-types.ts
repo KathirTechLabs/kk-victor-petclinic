@@ -24,6 +24,10 @@ export interface paths {
     /** Count owners */
     get: operations["countOwners"];
   };
+  "/api/owners/paged": {
+    /** List owners with pagination and sorting */
+    get: operations["listOwnersPaged"];
+  };
   "/api/owners/{ownerId}": {
     /** Get an owner by ID */
     get: operations["getOwner"];
@@ -169,6 +173,34 @@ export interface components {
        * @example 6085551023
        */
       telephone: string;
+    };
+    OwnerPageDto: {
+      /** @description The owners on the current page. */
+      content?: components["schemas"]["OwnerDto"][];
+      /**
+       * Format: int32
+       * @description The current (zero-based) page number.
+       * @example 0
+       */
+      number?: number;
+      /**
+       * Format: int32
+       * @description The page size (rows per page).
+       * @example 5
+       */
+      size?: number;
+      /**
+       * Format: int64
+       * @description Total number of owners across all pages.
+       * @example 42
+       */
+      totalElements?: number;
+      /**
+       * Format: int32
+       * @description Total number of pages.
+       * @example 9
+       */
+      totalPages?: number;
     };
     PetDto: {
       /**
@@ -626,6 +658,46 @@ export interface operations {
       200: {
         content: {
           "*/*": number;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        content: {
+          "*/*": components["schemas"]["ProblemDetail"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        content: {
+          "*/*": string;
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        content: {
+          "*/*": components["schemas"]["ProblemDetail"];
+        };
+      };
+    };
+  };
+  /** List owners with pagination and sorting */
+  listOwnersPaged: {
+    parameters: {
+      query?: {
+        lastName?: string;
+        /** @description Zero-based page index (0..N) */
+        page?: number;
+        /** @description The size of the page to be returned */
+        size?: number;
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: string[];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OwnerPageDto"];
         };
       };
       /** @description Bad Request */

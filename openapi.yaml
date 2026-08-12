@@ -315,6 +315,71 @@ paths:
       summary: Count owners
       tags:
       - owner-rest-controller
+  /api/owners/paged:
+    get:
+      operationId: listOwnersPaged
+      parameters:
+      - in: query
+        name: lastName
+        required: false
+        schema:
+          type: string
+          default: ""
+      - description: Zero-based page index (0..N)
+        in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - description: The size of the page to be returned
+        in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          default: 5
+          minimum: 1
+      - description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        in: query
+        name: sort
+        required: false
+        schema:
+          type: array
+          default:
+          - "lastName,ASC"
+          items:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerPageDto"
+          description: OK
+        "400":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Bad Request
+        "404":
+          content:
+            '*/*':
+              schema:
+                type: string
+          description: Not Found
+        "500":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Internal Server Error
+      summary: List owners with pagination and sorting
+      tags:
+      - owner-rest-controller
   /api/owners/{ownerId}:
     delete:
       operationId: deleteOwner
@@ -1684,6 +1749,34 @@ components:
       - firstName
       - lastName
       - telephone
+    OwnerPageDto:
+      type: object
+      properties:
+        content:
+          type: array
+          description: The owners on the current page.
+          items:
+            $ref: "#/components/schemas/OwnerDto"
+        number:
+          type: integer
+          format: int32
+          description: The current (zero-based) page number.
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: The page size (rows per page).
+          example: 5
+        totalElements:
+          type: integer
+          format: int64
+          description: Total number of owners across all pages.
+          example: 42
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages.
+          example: 9
     PetDto:
       type: object
       properties:
